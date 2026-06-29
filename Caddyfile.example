@@ -1,0 +1,5 @@
+# Caddy menangani sertifikat TLS otomatis + meneruskan upgrade WebSocket.
+# Ganti domain di bawah, lalu jalankan: caddy run
+meet.contoh.com {
+    reverse_proxy localhost:8080
+}

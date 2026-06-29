@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quorum — Pemandu Rapat</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root{--ink:#16242b;--paper:#e9ece6;--surface:#f8f9f5;--surface-2:#f1f3ed;--brass:#b07d2b;--brass-deep:#8a5f1c;--teal:#2e7d6b;--clay:#b14a3b;--line:#d4d8cf;--line-soft:#e2e5dd;--muted:#697670;--shadow:0 1px 2px rgba(22,36,43,.06),0 8px 24px rgba(22,36,43,.06)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+.spine{background:var(--ink);color:#cfd6cf;padding:28px 24px 32px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+.wordmark{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.wordmark .mark{font-family:'Fraunces',serif;font-weight:900;font-size:26px;letter-spacing:-.01em;color:#fff}
+.wordmark .dot{width:7px;height:7px;border-radius:50%;background:var(--brass);align-self:center;margin-bottom:3px}
+.tagline{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7f8c82;margin-bottom:26px}
+.brief{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:22px}
+.brief .b-title{font-family:'Fraunces',serif;font-weight:600;font-size:16px;color:#fff;line-height:1.25;margin-bottom:10px}
+.brief .b-row{display:flex;gap:8px;font-size:12px;color:#aab4ab;margin-top:5px;align-items:center}
+.brief .b-row .k{color:#7f8c82;width:54px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-family:'IBM Plex Mono',monospace;background:rgba(176,125,43,.16);color:#e0b463;border:1px solid rgba(176,125,43,.35);padding:2px 9px;border-radius:999px}
+.active-issue-tag{background:rgba(46,125,107,.14);border:1px solid rgba(46,125,107,.35);border-radius:10px;padding:9px 12px;margin-bottom:22px}
+.active-issue-tag .lbl{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#7fc4b2;margin-bottom:3px}
+.active-issue-tag .nm{font-size:13px;color:#fff;font-weight:500;line-height:1.25}
+.steps{list-style:none;position:relative;margin-top:4px}
+.steps:before{content:"";position:absolute;left:14px;top:14px;bottom:14px;width:2px;background:rgba(255,255,255,.1)}
+.step{position:relative;padding:0 0 4px 42px;cursor:pointer;min-height:42px;display:flex;flex-direction:column;justify-content:center}
+.step .node{position:absolute;left:5px;top:9px;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:var(--ink);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'IBM Plex Mono',monospace;color:#7f8c82;transition:.25s}
+.step.done .node{background:var(--brass);border-color:var(--brass);color:#fff}
+.step.done .node .num{display:none}
+.step.done .node:after{content:"✓";font-size:11px}
+.step.active .node{border-color:var(--brass);background:var(--ink);color:#e0b463;box-shadow:0 0 0 4px rgba(176,125,43,.18)}
+.step.issue-scope .node{border-style:dashed}
+.step .lbl{font-size:13.5px;font-weight:500;color:#aab4ab;transition:.2s}
+.step .sub{font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:#69756d;letter-spacing:.02em}
+.step.active .lbl{color:#fff}
+.step:hover .lbl{color:#fff}
+.spine-foot{margin-top:auto;padding-top:22px;font-size:11px;color:#69756d}
+.main{display:flex;flex-direction:column;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 40px;border-bottom:1px solid var(--line);background:rgba(248,249,245,.6);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px)}
+.topbar .crumb{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.topbar .crumb b{color:var(--brass-deep)}
+.attend{display:flex;align-items:center;gap:10px}
+.attend .who{display:flex}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--brass);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;border:2px solid var(--surface);margin-left:-8px;font-family:'IBM Plex Mono',monospace}
+.avatar:first-child{margin-left:0}
+.attend .count{font-size:12.5px;color:var(--muted)}
+.attend .count b{color:var(--ink)}
+#rolebar{display:flex;align-items:center;gap:8px}
+.role-pill{font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:4px 9px;border-radius:999px;font-weight:500;white-space:nowrap}
+.role-pill.is-editor{background:rgba(46,125,107,.14);color:var(--teal);border:1px solid rgba(46,125,107,.3)}
+.role-pill.is-viewer{background:rgba(176,125,43,.14);color:var(--brass-deep);border:1px solid rgba(176,125,43,.3)}
+.role-editor{font-size:11.5px;color:var(--muted);white-space:nowrap}.role-editor b{color:var(--ink)}
+.role-locked{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted)}
+.conn-chip{font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.conn-chip:hover{border-color:var(--brass)}
+.conn-chip.on{color:var(--teal);border-color:rgba(46,125,107,.4);background:rgba(46,125,107,.08)}
+.ro-banner{background:var(--ink);color:#fff;border-radius:11px;padding:12px 16px;margin-bottom:18px;font-size:13.5px;display:flex;align-items:center;gap:10px}
+.ro-banner .live{width:8px;height:8px;border-radius:50%;background:#5fd0b6;flex:none;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+body.view-only .stage-wrap,body.view-only .foot-nav,body.view-only .steps,body.view-only .brief,body.view-only #activeTag{pointer-events:none}
+body.view-only .foot-nav{opacity:.45}
+body.view-only .step{cursor:default}
+.stage-wrap{padding:30px 40px 24px;max-width:880px;width:100%;margin:0 auto;flex:1}
+.stage-head{margin-bottom:22px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass-deep);margin-bottom:8px}
+h1.stage-title{font-family:'Fraunces',serif;font-weight:600;font-size:34px;line-height:1.1;letter-spacing:-.02em}
+.stage-desc{color:var(--muted);font-size:15px;margin-top:8px;max-width:60ch}
+.ctx{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:20px}
+.ctx .c-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ctx .c-body{flex:1}
+.ctx .c-lbl{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#e0b463}
+.ctx .c-title{font-family:'Fraunces',serif;font-size:16px;margin-top:1px}
+.ctx button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:12px;border-radius:8px;padding:6px 11px;cursor:pointer;font-family:'Inter',sans-serif}
+.ctx button:hover{background:rgba(255,255,255,.18)}
+.noissue{text-align:center;padding:48px 20px;background:var(--surface);border:1px dashed var(--line);border-radius:14px}
+.noissue .ico{font-size:34px;margin-bottom:10px}
+.noissue p{color:var(--muted);margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line-soft);border-radius:14px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px;animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card-title{font-weight:600;font-size:13px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.card-title .tag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);font-weight:400}
+label.fld{display:block;margin-bottom:14px}
+label.fld:last-child{margin-bottom:0}
+.fld .cap{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px;display:block}
+input[type=text],input[type=date],input[type=time],input[type=datetime-local],select,textarea{width:100%;font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 12px;transition:.15s}
+textarea{resize:vertical;min-height:70px;line-height:1.55}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(176,125,43,.13)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;border-radius:9px;padding:9px 16px;border:1px solid transparent;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:#0e191e}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-teal:hover{filter:brightness(.94)}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-add{background:var(--surface-2);color:var(--brass-deep);border:1px dashed var(--brass);width:100%;justify-content:center;font-weight:500}
+.btn-add:hover{background:rgba(176,125,43,.08)}
+.btn-sm{padding:6px 12px;font-size:12.5px}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:15px;padding:4px;border-radius:6px;line-height:1}
+.icon-btn:hover{color:var(--clay);background:rgba(177,74,59,.08)}
+.icon-btn.move:hover{color:var(--brass-deep);background:rgba(176,125,43,.1)}
+.member{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.member:last-child{border-bottom:none}
+.member .av{width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;flex:none}
+.member input{border:1px solid transparent;background:transparent;padding:5px 8px}
+.member input:hover{background:#fff;border-color:var(--line-soft)}
+.member .m-name{font-weight:500;flex:1}
+.member .m-role{width:150px;flex:none;font-size:13px;color:var(--muted)}
+.board-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.progress-pill{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line-soft);padding:6px 12px;border-radius:999px}
+.progress-pill b{color:var(--teal)}
+.issue{background:var(--surface);border:1px solid var(--line-soft);border-radius:13px;margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden;transition:.15s}
+.issue.is-active{border-color:var(--teal);box-shadow:0 0 0 2px rgba(46,125,107,.16),var(--shadow)}
+.issue.is-done{opacity:.92}
+.issue-top{display:flex;align-items:flex-start;gap:12px;padding:14px 16px}
+.pri-dot{width:11px;height:11px;border-radius:50%;flex:none;margin-top:6px}
+.pri-hi{background:var(--clay)}.pri-md{background:var(--brass)}.pri-lo{background:var(--teal)}
+.issue-main{flex:1;min-width:0}
+.issue-main .i-title{font-weight:600;font-size:15.5px;border:1px solid transparent;background:transparent;padding:3px 6px;width:100%}
+.issue-main .i-title:hover,.issue-main .i-title:focus{background:var(--surface-2)}
+.issue-main .i-desc{border:1px solid transparent;background:transparent;padding:3px 6px;font-size:13px;color:var(--muted);min-height:34px;width:100%}
+.issue-main .i-desc:hover,.issue-main .i-desc:focus{background:var(--surface-2)}
+.issue-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.issue-side .moves{display:flex;gap:2px}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.badge-open{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.badge-active{background:rgba(46,125,107,.12);color:var(--teal);border:1px solid rgba(46,125,107,.3)}
+.badge-done{background:var(--teal);color:#fff}
+.pri-sel{font-size:11.5px;padding:4px 8px;width:auto;min-width:96px}
+.issue-foot{display:flex;align-items:center;gap:8px;padding:11px 16px;border-top:1px solid var(--line-soft);background:var(--surface-2);flex-wrap:wrap}
+.issue-foot .decided{font-size:12.5px;color:var(--teal);font-weight:500;margin-right:auto}
+.issue-foot .decided b{color:var(--ink)}
+.issue-foot .spacer{margin-left:auto}
+.issue-check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;font-weight:500;color:var(--muted);user-select:none}
+.issue-check .chk{width:20px;height:20px;border:2px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;transition:.15s;background:#fff}
+.issue-check:hover .chk{border-color:var(--teal)}
+.issue-check.on{color:var(--teal)}
+.issue-check.on .chk{background:var(--teal);border-color:var(--teal)}
+.issue-check.on .chk:after{content:"✓"}
+/* fishbone causes */
+.cause-cat{border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.cause-cat .cc-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.cause-cat .cc-t{font-weight:600;font-size:14px}
+.cause-cat .cc-d{font-size:11.5px;color:var(--muted)}
+.cause-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cause-row .root-btn{background:none;border:none;cursor:pointer;font-size:17px;color:var(--muted);padding:2px 4px;line-height:1;flex:none}
+.cause-row .root-btn:hover{color:var(--clay)}
+.cause-row.is-root .root-btn{color:var(--clay)}
+.cause-row input{flex:1;font-size:13.5px}
+.cause-row.is-root input{border-color:var(--clay);box-shadow:0 0 0 2px rgba(177,74,59,.12)}
+.root-pick{background:var(--ink);color:#fff;border-radius:12px;padding:14px 16px;margin-top:4px}
+.root-pick .lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#e0b463;margin-bottom:5px}
+.root-pick .val{font-family:'Fraunces',serif;font-size:17px;line-height:1.3}
+.root-pick.none .val{font-family:'Inter',sans-serif;font-size:13.5px;color:#aab4ab;font-style:italic}
+.why-prob{background:var(--ink);color:#fff;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.why-prob .lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#e0b463;margin-bottom:5px}
+.why-prob .txt{font-family:'Fraunces',serif;font-size:17px;line-height:1.3}
+/* solutions */
+.sol{border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.sol .s-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sol .s-num{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#fff;background:var(--brass);width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:500}
+.sol input.s-title{font-weight:600;font-size:15px;border:none;background:transparent;padding:4px 6px;flex:1}
+.sol input.s-title:hover,.sol input.s-title:focus{background:var(--surface-2)}
+.sol textarea.s-desc{border:none;background:transparent;font-size:13.5px;color:var(--muted);padding:4px 6px;min-height:38px}
+.sol textarea.s-desc:hover,.sol textarea.s-desc:focus{background:var(--surface-2)}
+/* opinions */
+.op{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+.op:last-child{border-bottom:none}
+.op .av{width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:12px;flex:none}
+.op .body{flex:1}
+.op .by{font-weight:600;font-size:13.5px}
+.op .by .role{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.op .txt{font-size:14px;margin-top:2px;color:#2b3a3f}
+.op .ref{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--brass-deep);margin-top:6px;display:inline-block;background:rgba(176,125,43,.1);padding:2px 8px;border-radius:999px}
+.compose{display:flex;flex-direction:column;gap:10px;margin-top:14px;background:var(--surface-2);padding:14px;border-radius:12px}
+.compose .row{display:flex;gap:10px}
+.compose select{flex:1}
+/* voting */
+.vote-method{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.vote-method button{flex:1;min-width:150px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#fff;cursor:pointer;text-align:left}
+.vote-method button.on{border-color:var(--brass);background:rgba(176,125,43,.06);box-shadow:0 0 0 2px rgba(176,125,43,.12)}
+.vote-method .vm-t{font-weight:600;font-size:13.5px}
+.vote-method .vm-d{font-size:11.5px;color:var(--muted);margin-top:2px}
+.ballot{margin-bottom:18px}
+.ballot-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+.ballot-row:last-child{border-bottom:none}
+.ballot-row .av{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;flex:none}
+.ballot-row .nm{flex:1;font-size:14px;font-weight:500}
+.ballot-row select{width:230px;flex:none}
+.ballot-row.voted .nm:after{content:"✓ memilih";font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);margin-left:8px;font-weight:400}
+.tally{margin-top:4px}
+.tally-row{margin-bottom:14px}
+.tally-row .t-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.tally-row .t-name{font-weight:600;font-size:14px}
+.tally-row .t-count{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)}
+.bar{height:12px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--brass);border-radius:999px;transition:width .5s cubic-bezier(.2,.8,.2,1);width:0}
+.tally-row.win .bar span{background:var(--teal)}
+.tally-row.win .t-name:after{content:"PEMENANG";font-family:'IBM Plex Mono',monospace;font-size:9px;background:var(--teal);color:#fff;padding:2px 7px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.quorum-note{font-size:12.5px;color:var(--muted);margin-top:10px;font-family:'IBM Plex Mono',monospace}
+/* veto */
+.veto-panel{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.veto-note{font-size:12.5px;color:var(--muted);margin:-4px 0 12px}
+.veto-opts{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px}
+.veto-opt{display:flex;gap:10px;align-items:center;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;text-align:left;width:100%;font-family:'Inter',sans-serif}
+.veto-opt:hover{border-color:var(--brass)}
+.veto-opt.on{border-color:var(--teal);background:rgba(46,125,107,.07);box-shadow:0 0 0 2px rgba(46,125,107,.14)}
+.veto-opt .vo-num{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#fff;background:var(--brass);width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}
+.veto-opt.on .vo-num{background:var(--teal)}
+.veto-opt .vo-t{font-weight:600;font-size:14px}
+.veto-sep{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;margin:10px 0}
+.veto-decision{background:var(--ink);color:#fff;border-radius:11px;padding:13px 15px;margin-top:12px}
+.veto-decision .l{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#e0b463}
+.veto-decision .v{font-family:'Fraunces',serif;font-size:16px;margin-top:3px}
+/* record / rtl / summary */
+.record{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:16px}
+.record-head{background:var(--ink);color:#fff;padding:22px 26px}
+.record-head .r-eye{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#e0b463}
+.record-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:24px;margin-top:6px;line-height:1.15}
+.record-head .r-meta{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:12px;color:#aab4ab;font-family:'IBM Plex Mono',monospace}
+.record-body{padding:20px 26px}
+.r-sec{padding:14px 0;border-bottom:1px solid var(--line-soft)}
+.r-sec:last-child{border-bottom:none}
+.r-sec .r-lbl{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-deep);margin-bottom:7px}
+.r-sec p{font-size:14.5px;color:#2b3a3f}
+.r-chips{display:flex;flex-wrap:wrap;gap:7px}
+.r-chip{font-size:12.5px;background:var(--surface-2);border:1px solid var(--line-soft);padding:4px 11px;border-radius:999px}
+.issue-rec{border:1px solid var(--line-soft);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.issue-rec .ir-head{display:flex;align-items:center;gap:10px;padding:13px 16px;background:var(--surface-2)}
+.issue-rec .ir-head .ir-t{font-family:'Fraunces',serif;font-weight:600;font-size:16px;flex:1}
+.issue-rec .ir-body{padding:14px 16px}
+.ir-line{margin-bottom:12px}
+.ir-line:last-child{margin-bottom:0}
+.ir-line .l{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-deep);margin-bottom:4px}
+.ir-line .decision{font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:var(--teal)}
+.ir-line p{font-size:14px;color:#2b3a3f}
+.pending-row{display:flex;align-items:center;gap:11px;padding:11px 14px;border:1px solid var(--line-soft);border-radius:10px;margin-bottom:8px;background:var(--surface)}
+.pending-row .pr-t{flex:1;font-size:14px;font-weight:500}
+.pending-row .pr-note{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--clay)}
+.action-item{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+.action-item:last-child{border-bottom:none}
+.action-item .chk{width:20px;height:20px;border:2px solid var(--line);border-radius:6px;flex:none;cursor:pointer;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;transition:.15s}
+.action-item.done .chk{background:var(--teal);border-color:var(--teal)}
+.action-item.done .chk:after{content:"✓"}
+.action-item.done .ai-task{text-decoration:line-through;color:var(--muted)}
+.action-item .ai-body{flex:1}
+.action-item .ai-task{font-size:13.5px;font-weight:500}
+.action-item .ai-meta{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);margin-top:3px;display:flex;gap:14px}
+.action-item .ai-meta .own{color:var(--brass-deep)}
+.ai-form{display:grid;grid-template-columns:1fr 140px 130px auto;gap:8px;margin-top:12px;align-items:end}
+.checklist-progress{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-top:8px}
+.empty{color:var(--muted);font-size:13.5px;font-style:italic;padding:6px 0}
+.foot-nav{display:flex;justify-content:space-between;gap:12px;padding:20px 40px;border-top:1px solid var(--line);max-width:880px;width:100%;margin:0 auto}
+.modal-bg{position:fixed;inset:0;background:rgba(22,36,43,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:var(--surface);border-radius:14px;max-width:560px;width:100%;max-height:84vh;overflow:auto;padding:24px}
+.modal h3{font-family:'Fraunces',serif;font-size:20px;margin-bottom:6px}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:14px}
+.modal textarea{min-height:300px;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.6}
+.modal .m-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+@media(max-width:880px){
+  .app{grid-template-columns:1fr}
+  .spine{position:static;height:auto}
+  .steps{display:flex;overflow-x:auto;gap:4px;padding-bottom:6px}
+  .steps:before{display:none}
+  .step{padding:8px 10px 8px 34px;min-width:128px;border-radius:9px}
+  .step.active{background:rgba(255,255,255,.05)}
+  .spine-foot{display:none}
+  .topbar,.stage-wrap,.foot-nav{padding-left:20px;padding-right:20px}
+  h1.stage-title{font-size:27px}
+  .grid2,.ai-form{grid-template-columns:1fr}
+  .ballot-row{flex-wrap:wrap}.ballot-row select{width:100%}
+}
+@media print{.spine,.topbar,.foot-nav,.modal-bg,.ai-form,.icon-btn{display:none!important}.app{display:block}.stage-wrap{max-width:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="spine">
+    <div class="wordmark"><span class="mark">Quorum</span><span class="dot"></span></div>
+    <div class="tagline">Pemandu rapat & keputusan</div>
+    <div class="brief" id="brief"></div>
+    <div id="activeTag"></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="spine-foot">Prototipe · data tersimpan di sesi ini saja</div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb">Tahap <b id="crumbNum"></b> / 7 — <span id="crumbName"></span></div>
+      <div class="attend"><div id="rolebar"></div><div class="who" id="avatars"></div><div class="count"><b id="attCount"></b> hadir</div></div>
+    </div>
+    <div class="stage-wrap" id="stage"></div>
+    <div class="foot-nav">
+      <button class="btn btn-ghost" data-act="prev">← Sebelumnya</button>
+      <button class="btn btn-primary" data-act="next" id="nextBtn">Lanjut →</button>
+    </div>
+  </main>
+</div>
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>Notulen Rapat</h3>
+    <p>Salin teks untuk dibagikan, atau gunakan Cetak untuk simpan PDF.</p>
+    <textarea id="minutesText" readonly></textarea>
+    <div class="m-foot">
+      <button class="btn btn-ghost" data-act="close-modal">Tutup</button>
+      <button class="btn btn-ghost" data-act="print">Cetak / PDF</button>
+      <button class="btn btn-primary" data-act="copy">Salin teks</button>
+    </div>
+  </div>
+</div>
+<script>
+let _id=100;const uid=()=>"id"+(++_id);
+const STAGES=[
+  {key:"setup",  name:"Persiapan",  eye:"Tahap 01",title:"Siapkan rapat",        desc:"Tentukan judul, waktu, format, dan siapa saja yang hadir.",scope:false},
+  {key:"issues", name:"Daftar Isu", eye:"Tahap 02",title:"Daftar isu rapat",     desc:"Jabarkan semua isu, atur prioritasnya, lalu pilih mana yang dibahas lebih dulu.",scope:false},
+  {key:"root",   name:"Akar Masalah",eye:"Tahap 03",title:"Cari akar masalah",  desc:"Petakan kemungkinan penyebab per kategori, lalu tandai mana yang jadi akarnya.",scope:true},
+  {key:"discuss",name:"Solusi & Pendapat",eye:"Tahap 04",title:"Opsi solusi & pendapat",desc:"Kumpulkan kandidat solusi sekaligus masukan tiap peserta untuk isu ini.",scope:true},
+  {key:"vote",   name:"Voting",     eye:"Tahap 05",title:"Ambil keputusan",     desc:"Pilih metode, ambil keputusan, lalu tandai isu selesai.",scope:true},
+  {key:"rtl",    name:"RTL",        eye:"Tahap 06",title:"Rencana tindak lanjut",desc:"Susun tugas, penanggung jawab, dan tenggat untuk isu ini. Setelah ini, tandai isu selesai.",scope:true},
+  {key:"summary",name:"Kesimpulan", eye:"Tahap 07",title:"Kesimpulan & checklist",desc:"Rekap final. Tinggal centang tindak lanjut yang sudah berjalan.",scope:false},
+];
+const CAUSE_CATS=[
+  {k:"people", t:"Manusia / SDM",          d:"keterampilan, jumlah staf, komunikasi"},
+  {k:"process",t:"Proses & Cara Kerja",    d:"alur, prosedur, kebijakan"},
+  {k:"tools",  t:"Alat & Sistem",          d:"teknologi, perangkat, data"},
+  {k:"env",    t:"Lingkungan & Eksternal", d:"pasar, vendor, kondisi luar"},
+];
+const newIssue=(o={})=>Object.assign({id:uid(),title:"",desc:"",priority:"md",status:"open",causes:[],rootCauseId:null,solutions:[],opinions:[],votes:{},voteMethod:"consensus",veto:{by:null,solutionId:null,custom:""},conclusion:"",actions:[]},o);
+
+const S={
+  current:0,activeIssueId:null,
+  meeting:{title:"Rapat Evaluasi Operasional Bulanan",date:"2026-06-22T10:00",mode:"Hybrid",place:"Ruang Anggrek / Zoom"},
+  participants:[
+    {id:uid(),name:"Andi Pratama",role:"Ketua / Pimpinan"},
+    {id:uid(),name:"Sari Wijaya", role:"Notulen"},
+    {id:uid(),name:"Budi Hartono",role:"Tim Layanan"},
+    {id:uid(),name:"Dewi Lestari",role:"Tim Produk"},
+    {id:uid(),name:"Rian Saputra",role:"Tim Operasional"},
+  ],
+  issues:[],
+};
+const iA=newIssue({title:"Respon keluhan pelanggan lambat",priority:"hi",desc:"Rata-rata waktu respon naik dari 2 jam ke 9 jam dalam 3 bulan terakhir.",
+  solutions:[
+    {id:uid(),title:"Satukan semua kanal ke satu dashboard tiket",desc:"Integrasikan email, chat, dan telepon agar tidak ada keluhan tercecer."},
+    {id:uid(),title:"Tambah 2 staf shift sore",desc:"Perkuat jam sibuk sore–malam yang saat ini tidak tertangani."},
+    {id:uid(),title:"Buat template balasan & SLA per kategori",desc:"Percepat respon dengan jawaban standar dan target waktu jelas."},
+  ]});
+const cRoot=uid();
+iA.causes=[
+  {id:cRoot,cat:"tools",text:"Tiket dari email, chat, dan telepon tidak terkumpul di satu sistem."},
+  {id:uid(),cat:"people",text:"Staf shift sore kurang sehingga jam sibuk tidak tertangani."},
+  {id:uid(),cat:"process",text:"Tidak ada SLA/target waktu respon per kategori keluhan."},
+];
+iA.rootCauseId=cRoot;
+iA.opinions=[
+  {id:uid(),pid:S.participants[2].id,text:"Masalah utama di pengumpulan tiket. Saya sering tahu ada keluhan via telepon tapi tim chat tidak tahu.",sid:iA.solutions[0].id},
+  {id:uid(),pid:S.participants[4].id,text:"Tambah staf membantu, tapi tanpa sistem terpusat kita tetap kewalahan saat volume naik.",sid:iA.solutions[0].id},
+];
+iA.votes[S.participants[2].id]=iA.solutions[0].id;
+iA.votes[S.participants[4].id]=iA.solutions[0].id;
+
+const iDone=newIssue({title:"Jadwal rapat tim sering bentrok",priority:"md",status:"done",desc:"Anggota tim sering double-booked sehingga rapat tertunda.",
+  solutions:[
+    {id:uid(),title:"Tetapkan slot rapat tetap tiap Senin pagi",desc:"Blokir 09.00–10.00 setiap Senin untuk rapat tim."},
+    {id:uid(),title:"Wajib pakai kalender bersama",desc:"Semua jadwal masuk ke satu kalender tim."},
+  ],
+  conclusion:"Slot tetap disepakati mulai minggu depan; kalender bersama jadi pelengkap."});
+const cd=uid();
+iDone.causes=[{id:cd,cat:"process",text:"Tidak ada slot rapat tetap; semua diatur dadakan."}];
+iDone.rootCauseId=cd;
+iDone.votes[S.participants[0].id]=iDone.solutions[0].id;
+iDone.votes[S.participants[1].id]=iDone.solutions[0].id;
+iDone.votes[S.participants[3].id]=iDone.solutions[0].id;
+iDone.votes[S.participants[4].id]=iDone.solutions[1].id;
+iDone.actions=[{id:uid(),task:"Kirim undangan kalender slot Senin ke semua anggota",own:S.participants[1].id,due:"2026-06-25",done:false}];
+
+S.issues=[iA,iDone,
+  newIssue({title:"Stok produk sering tidak akurat",priority:"hi",desc:"Selisih antara stok sistem dan fisik gudang makin sering terjadi."}),
+  newIssue({title:"Onboarding karyawan baru terlalu lama",priority:"md",desc:"Karyawan baru butuh ±3 minggu sebelum produktif."}),
+  newIssue({title:"Website lambat saat promo besar",priority:"lo",desc:"Trafik tinggi membuat checkout gagal."}),
+];
+
+const initials=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
+const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const fmtDate=v=>{if(!v)return"—";const d=new Date(v);if(isNaN(d))return v;return d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+", "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});};
+const PRI={hi:{c:"pri-hi",t:"Tinggi"},md:{c:"pri-md",t:"Sedang"},lo:{c:"pri-lo",t:"Rendah"}};
+const AI=()=>S.issues.find(i=>i.id===S.activeIssueId)||null;
+const tally=is=>{const t={};is.solutions.forEach(s=>t[s.id]=0);Object.values(is.votes).forEach(sid=>{if(t[sid]!=null)t[sid]++});return t;};
+const winner=is=>{const t=tally(is);let b=null,bv=-1;is.solutions.forEach(s=>{if(t[s.id]>bv){bv=t[s.id];b=s;}});return bv>0?b:null;};
+const rootCause=is=>is.causes.find(c=>c.id===is.rootCauseId)||null;
+const decision=is=>{
+  if(is.voteMethod==="veto"){
+    const by=S.participants.find(p=>p.id===is.veto.by)||null;
+    if(is.veto.solutionId){const s=is.solutions.find(x=>x.id===is.veto.solutionId);if(s)return{title:s.title,desc:s.desc,kind:"veto",by};}
+    if(is.veto.custom&&is.veto.custom.trim())return{title:is.veto.custom.trim(),desc:"",kind:"veto",by};
+    return null;
+  }
+  const w=winner(is);if(!w)return null;const t=tally(is);
+  return{title:w.title,desc:w.desc,kind:is.voteMethod,count:t[w.id],total:Object.keys(is.votes).length};
+};
+const decMeta=dec=>dec.kind==="veto"?("Hak veto"+(dec.by?" — "+dec.by.name:"")):(dec.count+"/"+dec.total+" suara · "+(dec.kind==="majority"?"suara terbanyak":"konsensus"));
+const isAddressed=is=>is.status==="done"||!!decision(is);
+const statusLabel=is=>{
+  if(is.status==="done")return{t:"Selesai",cls:"badge-done"};
+  if(is.id===S.activeIssueId)return{t:"Sedang dibahas",cls:"badge-active"};
+  if(decision(is))return{t:"Sudah diputuskan",cls:"badge-active"};
+  return{t:"Belum dibahas",cls:"badge-open"};
+};
+const doneCount=()=>S.issues.filter(i=>i.status==="done").length;
+
+function render(opts={}){
+  const ai=AI();
+  briefHTML();
+  activeTag.innerHTML=ai?`<div class="active-issue-tag"><div class="lbl">Sedang dibahas</div><div class="nm">${esc(ai.title)||"(isu tanpa judul)"}</div></div>`:"";
+  steps.innerHTML=STAGES.map((s,i)=>`
+    <li class="step ${i<S.current?'done':''} ${i===S.current?'active':''} ${s.scope?'issue-scope':''}" data-act="goto" data-i="${i}">
+      <span class="node"><span class="num">${i+1}</span></span>
+      <span class="lbl">${s.name}</span>
+      <span class="sub">${s.scope&&ai?'isu aktif':i<S.current?'selesai':i===S.current?'berlangsung':'menunggu'}</span></li>`).join("");
+  crumbNum.textContent=S.current+1;crumbName.textContent=STAGES[S.current].name;
+  attCount.textContent=S.participants.length;
+  avatars.innerHTML=S.participants.slice(0,5).map(p=>`<div class="avatar" title="${esc(p.name)}">${initials(p.name)}</div>`).join("")+(S.participants.length>5?`<div class="avatar" style="background:var(--muted)">+${S.participants.length-5}</div>`:"");
+  nextBtn.textContent=S.current===STAGES.length-1?"Selesai ✓":"Lanjut →";
+  const ro=!canEdit();
+  document.body.classList.toggle("view-only",ro);
+  renderRole();
+  const banner=ro?`<div class="ro-banner"><span class="live"></span>Mode menonton — <b style="color:#e0b463;margin:0 4px">${esc(editorName())}</b> sedang memandu rapat. Tampilan Anda mengikuti pengendali secara langsung.</div>`:"";
+  const st=STAGES[S.current];
+  stage.innerHTML=banner+`<div class="stage-head"><div class="eyebrow">${st.eye}</div><h1 class="stage-title">${st.title}</h1><div class="stage-desc">${st.desc}</div></div>`+renderStage(st.key);
+  if(opts.scroll)window.scrollTo(0,0);
+  requestAnimationFrame(()=>document.querySelectorAll(".bar span[data-w]").forEach(b=>b.style.width=b.dataset.w+"%"));
+}
+function briefHTML(){
+  brief.innerHTML=`<div class="b-title">${esc(S.meeting.title)||"Rapat tanpa judul"}</div>
+    <div class="b-row"><span class="k">Waktu</span><span>${esc(fmtDate(S.meeting.date))}</span></div>
+    <div class="b-row"><span class="k">Format</span><span class="pill">${esc(S.meeting.mode)}</span></div>
+    <div class="b-row"><span class="k">Isu</span><span>${doneCount()}/${S.issues.length} selesai</span></div>`;
+  attCount.textContent=S.participants.length;
+}
+function renderStage(k){
+  if(k==="setup")return stSetup();
+  if(k==="issues")return stIssues();
+  if(["root","discuss","vote","rtl"].includes(k)){
+    const ai=AI();
+    if(!ai)return `<div class="noissue"><div class="ico">🗂️</div><p>Belum ada isu yang dipilih untuk dibahas.</p><button class="btn btn-primary" data-act="goto" data-i="1">Buka Daftar Isu →</button></div>`;
+    const ctx=ctxBanner(ai);
+    if(k==="root")return ctx+stRoot(ai);
+    if(k==="discuss")return ctx+stSolution(ai)+stOpinion(ai);
+    if(k==="vote")return ctx+stVote(ai);
+    if(k==="rtl")return ctx+stRTL(ai);
+  }
+  if(k==="summary")return stSummary();
+}
+function ctxBanner(ai){
+  const idx=S.issues.indexOf(ai)+1;
+  return `<div class="ctx"><span class="c-dot ${PRI[ai.priority].c}"></span>
+    <div class="c-body"><div class="c-lbl">Isu ${idx} dari ${S.issues.length} · prioritas ${PRI[ai.priority].t}</div>
+    <div class="c-title">${esc(ai.title)||"(isu tanpa judul)"}</div></div>
+    <button data-act="back-to-issues">← Ganti isu</button></div>`;
+}
+function stSetup(){
+  return `<div class="card"><div class="card-title">Detail rapat <span class="tag">// agenda</span></div>
+    <label class="fld"><span class="cap">Judul rapat</span><input type="text" data-field="meeting.title" value="${esc(S.meeting.title)}"></label>
+    <div class="grid2">
+      <label class="fld"><span class="cap">Tanggal & waktu</span><input type="datetime-local" data-field="meeting.date" value="${esc(S.meeting.date)}"></label>
+      <label class="fld"><span class="cap">Format</span><select data-field="meeting.mode">${["Tatap muka","Online","Hybrid"].map(m=>`<option ${S.meeting.mode===m?"selected":""}>${m}</option>`).join("")}</select></label>
+    </div>
+    <label class="fld"><span class="cap">Lokasi / tautan</span><input type="text" data-field="meeting.place" value="${esc(S.meeting.place)}"></label></div>
+  <div class="card"><div class="card-title">Daftar peserta <span class="tag">// ${S.participants.length} orang</span></div>
+    ${S.participants.map(p=>`<div class="member"><div class="av">${initials(p.name)}</div>
+      <input class="m-name" data-field="p.${p.id}.name" value="${esc(p.name)}" placeholder="Nama">
+      <input class="m-role" data-field="p.${p.id}.role" value="${esc(p.role)}" placeholder="Peran">
+      <button class="icon-btn" data-act="del-p" data-id="${p.id}">✕</button></div>`).join("")}
+    <div style="margin-top:14px"><button class="btn btn-add" data-act="add-p">+ Tambah peserta</button></div></div>`;
+}
+function stIssues(){
+  return `<div class="board-bar"><span class="progress-pill"><b>${doneCount()}</b> dari ${S.issues.length} isu selesai</span>
+    <span style="font-size:12.5px;color:var(--muted)">Klik <b>Bahas</b> pada isu mana saja untuk mulai membahasnya.</span></div>
+  ${S.issues.map(is=>{
+    const dec=decision(is);const isAct=is.id===S.activeIssueId;const sl=statusLabel(is);
+    return `<div class="issue ${isAct?'is-active':''} ${is.status==='done'?'is-done':''}">
+      <div class="issue-top"><span class="pri-dot ${PRI[is.priority].c}" title="Prioritas ${PRI[is.priority].t}"></span>
+        <div class="issue-main">
+          <input class="i-title" data-field="iss.${is.id}.title" value="${esc(is.title)}" placeholder="Judul isu">
+          <textarea class="i-desc" data-field="iss.${is.id}.desc" placeholder="Penjelasan singkat isu...">${esc(is.desc)}</textarea></div>
+        <div class="issue-side">
+          <span class="badge ${sl.cls}">${sl.t}</span>
+          <select class="pri-sel" data-field="iss.${is.id}.priority">${Object.entries(PRI).map(([k,v])=>`<option value="${k}" ${is.priority===k?"selected":""}>${v.t}</option>`).join("")}</select>
+          <div class="moves"><button class="icon-btn move" data-act="iss-up" data-id="${is.id}" title="Naikkan">▲</button>
+            <button class="icon-btn move" data-act="iss-down" data-id="${is.id}" title="Turunkan">▼</button>
+            <button class="icon-btn" data-act="del-iss" data-id="${is.id}" title="Hapus">✕</button></div></div></div>
+      <div class="issue-foot">
+        <div class="issue-check ${is.status==='done'?'on':''}" data-act="toggle-done" data-id="${is.id}" title="Tandai isu ini selesai"><span class="chk"></span> Tandai selesai</div>
+        ${dec?`<span style="font-size:12.5px;color:var(--teal);font-weight:500">· ${esc(dec.title)}</span>`:""}
+        <span class="spacer"></span>
+        ${is.status==='done'?`<button class="btn btn-ghost btn-sm" data-act="reopen-iss" data-id="${is.id}">Bahas lagi</button>`:`<button class="btn btn-teal btn-sm" data-act="discuss-iss" data-id="${is.id}">Bahas isu ini →</button>`}
+      </div></div>`;
+  }).join("")}
+  <button class="btn btn-add" data-act="add-iss">+ Tambah isu</button>`;
+}
+function stRoot(ai){
+  const rc=rootCause(ai);
+  return `<p style="font-size:12.5px;color:var(--muted);margin:0 0 16px">Tuliskan kemungkinan penyebab di tiap kategori, lalu klik bintang ★ pada penyebab yang paling mendasar untuk menandainya sebagai <b>akar masalah</b>.</p>
+  ${CAUSE_CATS.map(cat=>{
+    const list=ai.causes.filter(c=>c.cat===cat.k);
+    return `<div class="cause-cat"><div class="cc-head"><span class="cc-t">${cat.t}</span><span class="cc-d">${cat.d}</span></div>
+      ${list.map(c=>`<div class="cause-row ${ai.rootCauseId===c.id?'is-root':''}">
+        <button class="root-btn" data-act="set-root" data-id="${c.id}" title="Tandai sebagai akar masalah">${ai.rootCauseId===c.id?'★':'☆'}</button>
+        <input type="text" data-field="cause.${c.id}" value="${esc(c.text)}" placeholder="Tulis kemungkinan penyebab...">
+        <button class="icon-btn" data-act="del-cause" data-id="${c.id}">✕</button></div>`).join("")}
+      <button class="btn btn-add btn-sm" data-act="add-cause" data-cat="${cat.k}">+ penyebab</button></div>`;
+  }).join("")}
+  <div class="root-pick ${rc&&rc.text.trim()?'':'none'}"><div class="lbl">Akar masalah terpilih</div>
+    <div class="val">${rc&&rc.text.trim()?'✦ '+esc(rc.text):'Belum ditandai — klik ★ pada penyebab yang paling mendasar.'}</div></div>`;
+}
+function stSolution(ai){
+  return `<div class="card"><div class="card-title">Kandidat solusi <span class="tag">// ${ai.solutions.length} opsi</span></div>
+    ${ai.solutions.length?ai.solutions.map((s,i)=>`<div class="sol"><div class="s-head"><span class="s-num">${String.fromCharCode(65+i)}</span>
+      <input class="s-title" data-field="sol.${s.id}.title" value="${esc(s.title)}" placeholder="Judul solusi">
+      <button class="icon-btn" data-act="del-sol" data-id="${s.id}">✕</button></div>
+      <textarea class="s-desc" data-field="sol.${s.id}.desc" placeholder="Penjelasan singkat...">${esc(s.desc)}</textarea></div>`).join(""):`<div class="empty">Belum ada opsi. Tambahkan kandidat solusi di bawah.</div>`}
+    <div style="margin-top:6px"><button class="btn btn-add" data-act="add-sol">+ Tambah opsi solusi</button></div></div>`;
+}
+function stOpinion(ai){
+  return `<div class="card"><div class="card-title">Pendapat peserta <span class="tag">// ${ai.opinions.length} masukan</span></div>
+    ${ai.opinions.length?ai.opinions.map(o=>{const p=S.participants.find(x=>x.id===o.pid)||{name:"?",role:""};const sol=ai.solutions.find(x=>x.id===o.sid);
+      return `<div class="op"><div class="av">${initials(p.name)}</div><div class="body"><div class="by">${esc(p.name)}<span class="role">${esc(p.role)}</span></div>
+        <div class="txt">${esc(o.text)}</div>${sol?`<span class="ref">↳ ${esc(sol.title)}</span>`:""}</div>
+        <button class="icon-btn" data-act="del-op" data-id="${o.id}">✕</button></div>`;}).join(""):`<div class="empty">Belum ada pendapat tercatat.</div>`}
+    <div class="compose"><div class="row">
+        <select id="opPid">${S.participants.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
+        <select id="opSid"><option value="">— kaitkan ke opsi (opsional) —</option>${ai.solutions.map(s=>`<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></div>
+      <textarea id="opText" placeholder="Tulis pendapat / masukan..."></textarea>
+      <div><button class="btn btn-primary" data-act="add-op">Catat pendapat</button></div></div></div>`;
+}
+function stVote(ai){
+  const methods=[{k:"consensus",t:"Konsensus",d:"Cari kesepakatan bersama"},{k:"veto",t:"Hak Veto",d:"Pimpinan memutuskan langsung"}];
+  const body=ai.voteMethod==="veto"?vetoPanel(ai):ballotPanel(ai);
+  const dec=decision(ai);
+  return `<div class="card"><div class="card-title">Metode voting</div>
+    <div class="vote-method">${methods.map(m=>`<button class="${ai.voteMethod===m.k?'on':''}" data-act="set-method" data-k="${m.k}"><div class="vm-t">${m.t}</div><div class="vm-d">${m.d}</div></button>`).join("")}</div>
+    ${body}</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-ghost" data-act="back-to-issues">← Kembali ke daftar isu</button></div>`;
+}
+function ballotPanel(ai){
+  const t=tally(ai);const win=winner(ai);const total=Object.keys(ai.votes).length;
+  return `<div class="card-title" style="margin-top:8px">Surat suara <span class="tag">// ${total}/${S.participants.length} memilih</span></div>
+    <div class="ballot">${S.participants.map(p=>`<div class="ballot-row ${ai.votes[p.id]?'voted':''}"><div class="av">${initials(p.name)}</div><div class="nm">${esc(p.name)}</div>
+      <select data-act="cast" data-pid="${p.id}"><option value="">— pilih —</option>${ai.solutions.map((s,i)=>`<option value="${s.id}" ${ai.votes[p.id]===s.id?"selected":""}>${String.fromCharCode(65+i)} · ${esc(s.title)}</option>`).join("")}</select></div>`).join("")}</div>
+    <div class="card-title">Hasil sementara</div>
+    <div class="tally">${ai.solutions.length?ai.solutions.map((s,i)=>{const c=t[s.id];const pct=total?Math.round(c/total*100):0;const isW=win&&win.id===s.id;
+      return `<div class="tally-row ${isW?'win':''}"><div class="t-head"><span class="t-name">${String.fromCharCode(65+i)} · ${esc(s.title)}</span><span class="t-count">${c} suara · ${pct}%</span></div><div class="bar"><span data-w="${pct}"></span></div></div>`;}).join(""):`<div class="empty">Belum ada opsi untuk dipilih.</div>`}</div>
+    <div class="quorum-note">${total<S.participants.length?`Menunggu ${S.participants.length-total} suara lagi.`:`Semua peserta telah memilih.`}${win?` Unggul: ${esc(win.title)}.`:""}</div>`;
+}
+function vetoPanel(ai){
+  const chair=S.participants.find(p=>p.id===ai.veto.by)||null;const dec=decision(ai);
+  return `<div class="veto-panel">
+    <p class="veto-note">Satu orang memegang keputusan akhir. Berguna saat diskusi alot dan perlu dipersingkat.</p>
+    <div class="card-title">Pemegang hak veto</div>
+    <select data-act="veto-by">${S.participants.map(p=>`<option value="${p.id}" ${ai.veto.by===p.id?"selected":""}>${esc(p.name)} — ${esc(p.role)}</option>`).join("")}</select>
+    <div class="card-title" style="margin-top:14px">Keputusan pimpinan</div>
+    ${ai.solutions.length?`<div class="veto-opts">${ai.solutions.map((s,i)=>`<button class="veto-opt ${ai.veto.solutionId===s.id?'on':''}" data-act="veto-sol" data-id="${s.id}"><span class="vo-num">${String.fromCharCode(65+i)}</span><span class="vo-t">${esc(s.title)}</span></button>`).join("")}</div>`:`<div class="empty">Belum ada opsi solusi — bisa langsung tulis keputusan di bawah.</div>`}
+    <div class="veto-sep">— atau —</div>
+    <label class="fld"><span class="cap">Keputusan langsung pimpinan</span><input type="text" data-field="vetocustom" value="${esc(ai.veto.custom)}" placeholder="mis. Tunda keputusan & bentuk tim kecil minggu ini"></label>
+    ${dec?`<div class="veto-decision"><div class="l">Keputusan oleh ${esc(chair?chair.name:'—')} (hak veto)</div><div class="v">✓ ${esc(dec.title)}</div></div>`:`<div class="quorum-note">Pilih opsi atau tulis keputusan untuk menetapkan hasil.</div>`}
+  </div>`;
+}
+function stRTL(ai){
+  const dec=decision(ai);const o2=a=>S.participants.find(p=>p.id===a.own);
+  return `<div class="card"><div class="card-title">Keputusan isu ini</div>
+    ${dec?`<div class="why-prob" style="margin-bottom:0"><div class="lbl">Diputuskan</div><div class="txt">✓ ${esc(dec.title)}</div></div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--brass-deep);margin-top:8px">${decMeta(dec)}</p>`
+      :`<div class="empty">Belum ada keputusan untuk isu ini. Kamu bisa kembali ke tahap Voting, atau tetap susun rencana di bawah.</div>`}
+  </div>
+  <div class="card"><div class="card-title">Catatan pelaksanaan</div>
+    <textarea data-field="iconc.${ai.id}" placeholder="Kesepakatan tambahan / catatan pelaksanaan...">${esc(ai.conclusion)}</textarea></div>
+  <div class="card"><div class="card-title">Tindak lanjut <span class="tag">// ${ai.actions.length} tugas</span></div>
+    ${ai.actions.length?ai.actions.map(a=>{const o=o2(a);
+      return `<div class="action-item ${a.done?'done':''}"><div class="chk" data-act="toggle-action" data-iid="${ai.id}" data-id="${a.id}"></div>
+      <div class="ai-body"><div class="ai-task">${esc(a.task)}</div><div class="ai-meta"><span class="own">@ ${o?esc(o.name):"belum ditugaskan"}</span>${a.due?`<span>⏱ ${esc(a.due)}</span>`:""}</div></div>
+      <button class="icon-btn" data-act="del-action" data-iid="${ai.id}" data-id="${a.id}">✕</button></div>`;}).join(""):`<div class="empty">Belum ada tindak lanjut untuk isu ini.</div>`}
+    <div class="ai-form">
+      <input type="text" id="aiTask-${ai.id}" placeholder="Tugas tindak lanjut">
+      <select id="aiOwn-${ai.id}"><option value="">Penanggung jawab</option>${S.participants.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
+      <input type="date" id="aiDue-${ai.id}">
+      <button class="btn btn-primary btn-sm" data-act="add-action" data-iid="${ai.id}">Tambah</button></div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-teal" data-act="finish-iss">✓ Tandai isu selesai & kembali ke daftar</button>
+    <button class="btn btn-ghost" data-act="back-to-issues">← Kembali ke daftar isu</button></div>`;
+}
+function stSummary(){
+  const addressed=S.issues.filter(isAddressed);
+  const pending=S.issues.filter(i=>!isAddressed(i));
+  const allActions=S.issues.flatMap(i=>i.actions);
+  const doneActions=allActions.filter(a=>a.done).length;
+  return `<div class="record"><div class="record-head"><div class="r-eye">Notulen Keputusan</div><h2>${esc(S.meeting.title)||"Rapat"}</h2>
+      <div class="r-meta"><span>🗓 ${esc(fmtDate(S.meeting.date))}</span><span>📍 ${esc(S.meeting.place)||"—"}</span><span>● ${esc(S.meeting.mode)}</span><span>✓ ${doneCount()}/${S.issues.length} isu selesai</span></div></div>
+    <div class="record-body">
+      <div class="r-sec"><div class="r-lbl">Peserta hadir</div><div class="r-chips">${S.participants.map(p=>`<span class="r-chip">${esc(p.name)} · ${esc(p.role)}</span>`).join("")||'—'}</div></div>
+      <div class="r-sec"><div class="r-lbl">Isu yang diputuskan & checklist tindak lanjut</div>
+      ${addressed.length?addressed.map(is=>{const dec=decision(is);const rc=rootCause(is);
+        return `<div class="issue-rec"><div class="ir-head"><span class="pri-dot ${PRI[is.priority].c}"></span><span class="ir-t">${esc(is.title)}</span>${is.status==='done'?'<span class="badge badge-done">selesai</span>':'<span class="badge badge-active">diputuskan</span>'}</div>
+          <div class="ir-body">
+            ${rc&&rc.text.trim()?`<div class="ir-line"><div class="l">Akar masalah</div><p>${esc(rc.text)}</p></div>`:""}
+            <div class="ir-line"><div class="l">Keputusan</div>${dec?`<p class="decision">✓ ${esc(dec.title)}</p><p style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--brass-deep);margin-top:4px">${decMeta(dec)}</p>`:`<p class="empty">—</p>`}</div>
+            ${is.conclusion.trim()?`<div class="ir-line"><div class="l">Catatan</div><p>${esc(is.conclusion)}</p></div>`:""}
+            <div class="ir-line"><div class="l">Tindak lanjut — centang yang sudah berjalan</div>
+              ${is.actions.length?is.actions.map(a=>{const o=S.participants.find(p=>p.id===a.own);
+                return `<div class="action-item ${a.done?'done':''}"><div class="chk" data-act="toggle-action" data-iid="${is.id}" data-id="${a.id}"></div>
+                <div class="ai-body"><div class="ai-task">${esc(a.task)}</div><div class="ai-meta"><span class="own">@ ${o?esc(o.name):"belum ditugaskan"}</span>${a.due?`<span>⏱ ${esc(a.due)}</span>`:""}</div></div></div>`;}).join(""):`<div class="empty">Belum ada tindak lanjut. Tambahkan di tahap RTL.</div>`}
+            </div></div></div>`;
+      }).join(""):`<div class="empty">Belum ada isu yang diputuskan.</div>`}
+      ${allActions.length?`<div class="checklist-progress">Progres tindak lanjut: ${doneActions}/${allActions.length} selesai</div>`:""}
+      </div>
+      <div class="r-sec"><div class="r-lbl">Belum sempat dibahas (${pending.length})</div>
+        ${pending.length?pending.map(is=>`<div class="pending-row"><span class="pri-dot ${PRI[is.priority].c}"></span><span class="pr-t">${esc(is.title)}</span><span class="pr-note">prioritas ${PRI[is.priority].t}</span><button class="btn btn-ghost btn-sm" data-act="discuss-iss" data-id="${is.id}">Bahas →</button></div>`).join(""):`<p style="color:var(--teal);font-size:13.5px">🎉 Semua isu sudah dibahas.</p>`}
+      </div></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" data-act="export">📄 Ekspor notulen</button><button class="btn btn-ghost" data-act="print">🖨 Cetak / PDF</button></div>`;
+}
+
+// ---------- events ----------
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el)return;
+  const a=el.dataset.act;const ai=AI();
+  if(a==="goto"){S.current=+el.dataset.i;render({scroll:true});}
+  else if(a==="next"){if(S.current<STAGES.length-1){S.current++;render({scroll:true});}}
+  else if(a==="prev"){if(S.current>0){S.current--;render({scroll:true});}}
+  else if(a==="add-p"){S.participants.push({id:uid(),name:"",role:""});render();}
+  else if(a==="del-p"){const id=el.dataset.id;S.participants=S.participants.filter(p=>p.id!==id);S.issues.forEach(is=>delete is.votes[id]);render();}
+  else if(a==="add-iss"){S.issues.push(newIssue());render();}
+  else if(a==="del-iss"){const id=el.dataset.id;S.issues=S.issues.filter(i=>i.id!==id);if(S.activeIssueId===id)S.activeIssueId=null;render();}
+  else if(a==="iss-up"||a==="iss-down"){const id=el.dataset.id;const idx=S.issues.findIndex(i=>i.id===id);const ni=a==="iss-up"?idx-1:idx+1;if(ni>=0&&ni<S.issues.length){const arr=S.issues;[arr[idx],arr[ni]]=[arr[ni],arr[idx]];render();}}
+  else if(a==="discuss-iss"){S.activeIssueId=el.dataset.id;const is=AI();if(is&&is.status==="done")is.status="open";S.current=2;render({scroll:true});}
+  else if(a==="reopen-iss"){const is=S.issues.find(i=>i.id===el.dataset.id);if(is){is.status="open";S.activeIssueId=is.id;S.current=2;render({scroll:true});}}
+  else if(a==="toggle-done"){const is=S.issues.find(i=>i.id===el.dataset.id);if(is){is.status=is.status==="done"?"open":"done";render();}}
+  else if(a==="back-to-issues"){S.activeIssueId=null;S.current=1;render({scroll:true});}
+  else if(a==="finish-iss"){if(ai){ai.status="done";S.activeIssueId=null;S.current=1;render({scroll:true});}}
+  else if(a==="add-cause"){if(ai){ai.causes.push({id:uid(),cat:el.dataset.cat,text:""});render();}}
+  else if(a==="del-cause"){if(ai){const id=el.dataset.id;ai.causes=ai.causes.filter(c=>c.id!==id);if(ai.rootCauseId===id)ai.rootCauseId=null;render();}}
+  else if(a==="set-root"){if(ai){ai.rootCauseId=ai.rootCauseId===el.dataset.id?null:el.dataset.id;render();}}
+  else if(a==="add-sol"){if(ai){ai.solutions.push({id:uid(),title:"",desc:""});render();}}
+  else if(a==="del-sol"){if(ai){const id=el.dataset.id;ai.solutions=ai.solutions.filter(s=>s.id!==id);if(ai.veto.solutionId===id)ai.veto.solutionId=null;render();}}
+  else if(a==="add-op"){if(ai){const text=document.getElementById("opText").value.trim();if(!text)return;ai.opinions.push({id:uid(),pid:document.getElementById("opPid").value,text,sid:document.getElementById("opSid").value||null});render();}}
+  else if(a==="del-op"){if(ai){ai.opinions=ai.opinions.filter(o=>o.id!==el.dataset.id);render();}}
+  else if(a==="set-method"){if(ai){ai.voteMethod=el.dataset.k;if(el.dataset.k==="veto"&&!ai.veto.by){const ch=S.participants.find(p=>/ketua|pimpin/i.test(p.role));ai.veto.by=ch?ch.id:(S.participants[0]&&S.participants[0].id)||null;}render();}}
+  else if(a==="veto-sol"){if(ai){ai.veto.solutionId=ai.veto.solutionId===el.dataset.id?null:el.dataset.id;ai.veto.custom="";render();}}
+  else if(a==="add-action"){const iid=el.dataset.iid;const is=S.issues.find(i=>i.id===iid);if(!is)return;const task=document.getElementById("aiTask-"+iid).value.trim();if(!task)return;is.actions.push({id:uid(),task,own:document.getElementById("aiOwn-"+iid).value,due:document.getElementById("aiDue-"+iid).value,done:false});render();}
+  else if(a==="del-action"){const is=S.issues.find(i=>i.id===el.dataset.iid);if(is){is.actions=is.actions.filter(x=>x.id!==el.dataset.id);render();}}
+  else if(a==="toggle-action"){const is=S.issues.find(i=>i.id===el.dataset.iid);if(is){const x=is.actions.find(x=>x.id===el.dataset.id);if(x){x.done=!x.done;render();}}}
+  else if(a==="export"){openMinutes();}
+  else if(a==="claim-ctrl"){claimControl();}
+  else if(a==="release-ctrl"){releaseControl();}
+  else if(a==="open-conn"){document.getElementById("connBg").classList.add("show");}
+  else if(a==="conn-close"){document.getElementById("connBg").classList.remove("show");}
+  else if(a==="conn-connect"){const u=document.getElementById("wsUrl").value.trim();if(u){connect(u);}document.getElementById("connBg").classList.remove("show");}
+  else if(a==="conn-disconnect"){disconnect();document.getElementById("connBg").classList.remove("show");}
+  else if(a==="print"){window.print();}
+  else if(a==="close-modal"){modalBg.classList.remove("show");}
+  else if(a==="copy"){const ta=document.getElementById("minutesText");ta.select();try{document.execCommand("copy");el.textContent="Tersalin ✓";setTimeout(()=>el.textContent="Salin teks",1500);}catch(_){}}
+});
+document.addEventListener("change",e=>{
+  const ai=AI();
+  const cast=e.target.closest("[data-act='cast']");
+  if(cast){if(ai){const pid=cast.dataset.pid;if(cast.value)ai.votes[pid]=cast.value;else delete ai.votes[pid];}render();return;}
+  const vb=e.target.closest("[data-act='veto-by']");
+  if(vb){if(ai)ai.veto.by=vb.value;render();return;}
+  if(e.target.dataset.field==="vetocustom"){render();return;}
+});
+document.addEventListener("input",e=>{
+  const f=e.target.dataset.field;if(!f)return;const v=e.target.value;const ai=AI();
+  if(f.startsWith("meeting.")){S.meeting[f.split(".")[1]]=v;briefHTML();return;}
+  if(f.startsWith("p.")){const[,id,k]=f.split(".");const p=S.participants.find(x=>x.id===id);if(p)p[k]=v;return;}
+  if(f.startsWith("iss.")){const[,id,k]=f.split(".");const is=S.issues.find(x=>x.id===id);if(is){is[k]=v;if(k==="title"){const tag=document.querySelector(".active-issue-tag .nm");if(is.id===S.activeIssueId&&tag)tag.textContent=v||"(isu tanpa judul)";}}return;}
+  if(f.startsWith("iconc.")){const id=f.split(".")[1];const is=S.issues.find(x=>x.id===id);if(is)is.conclusion=v;return;}
+  if(!ai)return;
+  if(f.startsWith("cause.")){const id=f.split(".")[1];const c=ai.causes.find(x=>x.id===id);if(c)c.text=v;return;}
+  if(f.startsWith("sol.")){const[,id,k]=f.split(".");const s=ai.solutions.find(x=>x.id===id);if(s)s[k]=v;return;}
+  if(f==="vetocustom"){ai.veto.custom=v;if(v.trim())ai.veto.solutionId=null;return;}
+});
+function openMinutes(){
+  const L=[];L.push("NOTULEN RAPAT");L.push("=".repeat(42));
+  L.push("Judul   : "+S.meeting.title);L.push("Waktu   : "+fmtDate(S.meeting.date));L.push("Format  : "+S.meeting.mode);L.push("Lokasi  : "+S.meeting.place);
+  L.push("");L.push("PESERTA");S.participants.forEach(p=>L.push("  - "+p.name+" ("+p.role+")"));
+  L.push("");L.push("ISU & KEPUTUSAN");
+  S.issues.forEach((is,n)=>{const dec=decision(is);const rc=rootCause(is);
+    L.push("");L.push((n+1)+". "+is.title+"  ["+(is.status==="done"?"SELESAI":dec?"diputuskan":"BELUM DIBAHAS")+", prioritas "+PRI[is.priority].t+"]");
+    if(is.desc.trim())L.push("   Isu     : "+is.desc);
+    if(rc&&rc.text.trim())L.push("   Akar    : "+rc.text);
+    if(dec)L.push("   Putusan : "+dec.title+" ("+decMeta(dec)+")");
+    if(is.conclusion.trim())L.push("   Catatan : "+is.conclusion);
+    if(is.actions.length){L.push("   Tindak lanjut:");is.actions.forEach(a=>{const o=S.participants.find(p=>p.id===a.own);L.push("     [ "+(a.done?"x":" ")+" ] "+a.task+" @"+(o?o.name:"-")+(a.due?" ("+a.due+")":""));});}
+  });
+  const pending=S.issues.filter(i=>!isAddressed(i));
+  if(pending.length){L.push("");L.push("BELUM SEMPAT DIBAHAS");pending.forEach(is=>L.push("  - "+is.title));}
+  document.getElementById("minutesText").value=L.join("\n");
+  modalBg.classList.add("show");
+}
+// ---------- real-time via WebSocket: satu editor, sisanya menonton ----------
+const ME={id:"c"+Math.random().toString(36).slice(2,8),name:"Tamu-"+Math.random().toString(36).slice(2,5).toUpperCase(),localEditor:true};
+let SYNC={editorId:null,editorName:null};
+const WS={url:"",sock:null,connected:false,present:1};
+let myRev=0,lastPushed="";
+const connected=()=>WS.connected;
+const canEdit=()=> connected()?(SYNC.editorId===ME.id):ME.localEditor;
+const editorName=()=>{
+  if(!connected())return ME.localEditor?ME.name:"—";
+  if(!SYNC.editorId)return "belum ada";
+  return SYNC.editorId===ME.id?(ME.name+" (Anda)"):SYNC.editorName;
+};
+const snapshot=()=>JSON.stringify({current:S.current,activeIssueId:S.activeIssueId,meeting:S.meeting,participants:S.participants,issues:S.issues});
+function adopt(json){try{const d=JSON.parse(json);if(!d)return;S.current=d.current??S.current;S.activeIssueId=d.activeIssueId??null;S.meeting=d.meeting||S.meeting;S.participants=d.participants||S.participants;S.issues=d.issues||S.issues;}catch(e){}}
+
+function renderRole(){
+  const rb=document.getElementById("rolebar");if(!rb)return;
+  const editing=canEdit();
+  let btn="";
+  if(editing) btn=`<button class="btn btn-ghost btn-sm" data-act="release-ctrl">Lepas kendali</button>`;
+  else{
+    const locked=connected()&&SYNC.editorId&&SYNC.editorId!==ME.id;
+    btn= locked?`<span class="role-locked">terkunci</span>`:`<button class="btn btn-teal btn-sm" data-act="claim-ctrl">Ambil kendali</button>`;
+  }
+  const conn=connected()
+    ? `<span class="conn-chip on" data-act="open-conn" title="${esc(WS.url)} · ${WS.present} online">● real-time</span>`
+    : `<span class="conn-chip" data-act="open-conn">○ lokal — sambungkan</span>`;
+  rb.innerHTML=`<span class="role-pill ${editing?'is-editor':'is-viewer'}">${editing?'✏️ Editor':'👁 Penonton'}</span>
+    <span class="role-editor">Kendali: <b>${esc(editorName())}</b></span>${btn}${conn}`;
+}
+function wsSend(o){try{if(WS.sock&&WS.connected)WS.sock.send(JSON.stringify(o));}catch(e){}}
+function connect(url){
+  try{
+    WS.url=url; const s=new WebSocket(url); WS.sock=s;
+    s.onopen=()=>{WS.connected=true;wsSend({type:"hello",id:ME.id,name:ME.name});render();};
+    s.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}onMsg(m);};
+    s.onclose=()=>{WS.connected=false;SYNC={editorId:null,editorName:null};render();};
+    s.onerror=()=>{};
+  }catch(err){WS.connected=false;alert("Gagal menyambung: "+err.message);render();}
+}
+function disconnect(){try{if(WS.sock)WS.sock.close();}catch(e){}WS.connected=false;SYNC={editorId:null,editorName:null};render();}
+function onMsg(m){
+  if(m.type==="welcome"){SYNC.editorId=m.control.editorId;SYNC.editorName=m.control.editorName;if(m.state){adopt(m.state);myRev=m.rev||0;}render();}
+  else if(m.type==="control"){SYNC.editorId=m.editorId;SYNC.editorName=m.editorName;if(SYNC.editorId===ME.id)lastPushed="";render();}
+  else if(m.type==="state"){if(SYNC.editorId!==ME.id){adopt(m.state);myRev=m.rev||0;render();}}
+  else if(m.type==="presence"){WS.present=m.count||1;renderRole();}
+}
+function claimControl(){if(connected())wsSend({type:"claim"});else{ME.localEditor=true;render();}}
+function releaseControl(){if(connected())wsSend({type:"release"});else{ME.localEditor=false;render();}}
+// loop dorong perubahan editor (real-time, ~300ms)
+setInterval(()=>{
+  if(connected()&&SYNC.editorId===ME.id){
+    const snap=snapshot();
+    if(snap!==lastPushed){lastPushed=snap;myRev++;wsSend({type:"state",rev:myRev,state:snap});}
+  }
+},300);
+render();
+// auto-sambung bila Quorum disajikan dari server sendiri (bukan file lokal / sandbox)
+(function(){
+  try{
+    const h=location.host,p=location.protocol;
+    if((p==="http:"||p==="https:")&&h&&!/claude|anthropic|usercontent/i.test(h)){
+      const url=(p==="https:"?"wss://":"ws://")+h;
+      const inp=document.getElementById("wsUrl");if(inp)inp.value=url;
+      connect(url);
+    }
+  }catch(e){}
+})();
+</script>
+<div class="modal-bg" id="connBg">
+  <div class="modal">
+    <h3>Sambungkan real-time (WebSocket)</h3>
+    <p>Jalankan server (file <b>server.js</b>) lalu masukkan alamatnya. Semua peserta yang tersambung ke alamat yang sama akan tersinkron — satu orang memegang kendali, sisanya menonton.</p>
+    <label class="fld"><span class="cap">Alamat WebSocket</span><input type="text" id="wsUrl" value="ws://localhost:8080" placeholder="wss://server-anda.com"></label>
+    <p style="font-size:11.5px;color:var(--muted)">Catatan: jika Quorum dibuka lewat halaman <b>https</b>, browser hanya mengizinkan <b>wss://</b> (TLS). <b>ws://localhost</b> hanya bekerja bila file ini dibuka secara lokal.</p>
+    <div class="m-foot">
+      <button class="btn btn-ghost" data-act="conn-close">Tutup</button>
+      <button class="btn btn-ghost" data-act="conn-disconnect">Putus</button>
+      <button class="btn btn-primary" data-act="conn-connect">Sambungkan</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
